@@ -1,7 +1,7 @@
 trigger:
   branches:
     include:
-      - main
+      - master
 
 pool:
   vmImage: ubuntu-latest
@@ -26,28 +26,292 @@ stages:
 
     - checkout: self
 
-    - task: TerraformInstaller@1
+    - bash: |
+        set -e
+
+        echo "Installing Terraform $(terraformVersion)..."
+
+        wget -q \
+          https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip \
+          -O /tmp/terraform.zip
+
+        unzip -o /tmp/terraform.zip -d /tmp/terraform
+
+        sudo mv /tmp/terraform/terraform /usr/local/bin/terraform
+
+        terraform version
       displayName: 'Install Terraform'
-      inputs:
-        terraformVersion: '$(terraformVersion)'
 
-    - task: TerraformCLI@2
-      displayName: 'Terraform Init'
+    - task: AzureCLI@2
+      displayName: 'Terraform Init Validate Plan - DEV'
       inputs:
-        command: init
-        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
-        backendType: azurerm
-        backendServiceArm: '$(serviceConnection)'
+        azureSubscription: '$(serviceConnection)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        addSpnToEnvironment: true
+        inlineScript: |
+          set -e
 
-    - task: TerraformCLI@2
-      displayName: 'Terraform Validate'
-      inputs:
-        command: validate
-        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+          echo "======================================"
+          echo "Azure Authentication - DEV"
+          echo "======================================"
 
-    - task: TerraformCLI@2
-      displayName: 'Terraform Plan'
+          az account show
+
+          echo "======================================"
+          echo "Configure Terraform Authentication"
+          echo "======================================"
+
+          export ARM_CLIENT_ID="$servicePrincipalId"
+          export ARM_TENANT_ID="$tenantId"
+          export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+          export ARM_USE_OIDC=true
+          export ARM_OIDC_TOKEN="$idToken"
+
+          cd "$(System.DefaultWorkingDirectory)/environments/dev"
+
+          echo "======================================"
+          echo "Terraform Init - DEV"
+          echo "======================================"
+
+          terraform init
+
+          echo "======================================"
+          echo "Terraform Validate - DEV"
+          echo "======================================"
+
+          terraform validate
+
+          echo "======================================"
+          echo "Terraform Plan - DEV"
+          echo "======================================"
+
+          terraform plan
+
+
+# ==================================================
+# QA
+# ==================================================
+- stage: QA
+  displayName: 'Terraform QA'
+  dependsOn: DEV
+
+  jobs:
+  - job: TerraformQA
+    displayName: 'Terraform Init Validate Plan'
+
+    steps:
+
+    - checkout: self
+
+    - bash: |
+        set -e
+
+        echo "Installing Terraform $(terraformVersion)..."
+
+        wget -q \
+          https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip \
+          -O /tmp/terraform.zip
+
+        unzip -o /tmp/terraform.zip -d /tmp/terraform
+
+        sudo mv /tmp/terraform/terraform /usr/local/bin/terraform
+
+        terraform version
+      displayName: 'Install Terraform'
+
+    - task: AzureCLI@2
+      displayName: 'Terraform Init Validate Plan - QA'
       inputs:
-        command: plan
-        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
-        environmentServiceNameAzureRM: '$(serviceConnection)'
+        azureSubscription: '$(serviceConnection)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        addSpnToEnvironment: true
+        inlineScript: |
+          set -e
+
+          echo "======================================"
+          echo "Azure Authentication - QA"
+          echo "======================================"
+
+          az account show
+
+          echo "======================================"
+          echo "Configure Terraform Authentication"
+          echo "======================================"
+
+          export ARM_CLIENT_ID="$servicePrincipalId"
+          export ARM_TENANT_ID="$tenantId"
+          export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+          export ARM_USE_OIDC=true
+          export ARM_OIDC_TOKEN="$idToken"
+
+          cd "$(System.DefaultWorkingDirectory)/environments/qa"
+
+          echo "======================================"
+          echo "Terraform Init - QA"
+          echo "======================================"
+
+          terraform init
+
+          echo "======================================"
+          echo "Terraform Validate - QA"
+          echo "======================================"
+
+          terraform validate
+
+          echo "======================================"
+          echo "Terraform Plan - QA"
+          echo "======================================"
+
+          terraform plan
+
+# ==================================================
+# PROD
+# ==================================================
+- stage: PROD
+  displayName: 'Terraform PROD'
+  dependsOn: QA
+
+  jobs:
+  - job: TerraformPROD
+    displayName: 'Terraform Init Validate Plan'
+
+    steps:
+
+    - checkout: self
+
+    # Install Terraform
+    - bash: |
+        set -e
+
+        echo "Installing Terraform $(terraformVersion)..."
+
+        wget -q \
+          https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip \
+          -O /tmp/terraform.zip
+
+        unzip -o /tmp/terraform.zip -d /tmp/terraform
+
+        sudo mv /tmp/terraform/terraform /usr/local/bin/terraform
+
+        terraform version
+      displayName: 'Install Terraform'
+
+    # Azure authentication using WIF service connection
+    - task: AzureCLI@2
+      displayName: 'Terraform Init Validate Plan - PROD'
+      inputs:
+        azureSubscription: '$(serviceConnection)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        addSpnToEnvironment: true
+        inlineScript: |
+          set -e
+
+          echo "======================================"
+          echo "Azure Authentication"
+          echo "======================================"
+
+          az account show
+
+          echo "======================================"
+          echo "Configure Terraform Authentication"
+          echo "======================================"
+
+          export ARM_CLIENT_ID="$servicePrincipalId"
+          export ARM_TENANT_ID="$tenantId"
+          export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+          export ARM_USE_OIDC=true
+          export ARM_OIDC_TOKEN="$idToken"
+
+          cd "$(System.DefaultWorkingDirectory)/environments/prod"
+
+          echo "======================================"
+          echo "Terraform Init"
+          echo "======================================"
+
+          terraform init
+
+          echo "======================================"
+          echo "Terraform Validate"
+          echo "======================================"
+
+          terraform validate
+
+          echo "======================================"
+          echo "Terraform Plan"
+          echo "======================================"
+
+          terraform plan
+    
+  - deployment: TerraformPRODApply
+    displayName: 'Terraform PROD Apply'
+    dependsOn: TerraformPROD
+
+    environment:
+      name: prod
+
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          - checkout: self
+
+          - bash: |
+              set -e
+
+              echo "Installing Terraform $(terraformVersion)..."
+
+              wget -q \
+                https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip \
+                -O /tmp/terraform.zip
+
+              unzip -o /tmp/terraform.zip -d /tmp/terraform
+
+              sudo mv /tmp/terraform/terraform /usr/local/bin/terraform
+
+              terraform version
+            displayName: 'Install Terraform'
+
+          - task: AzureCLI@2
+            displayName: 'Terraform Apply - PROD'
+            inputs:
+              azureSubscription: '$(serviceConnection)'
+              scriptType: bash
+              scriptLocation: inlineScript
+              addSpnToEnvironment: true
+
+              inlineScript: |
+                set -e
+
+                echo "======================================"
+                echo "Azure Authentication - PROD"
+                echo "======================================"
+
+                az account show
+
+                echo "======================================"
+                echo "Configure Terraform Authentication"
+                echo "======================================"
+
+                export ARM_CLIENT_ID="$servicePrincipalId"
+                export ARM_TENANT_ID="$tenantId"
+                export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+                export ARM_USE_OIDC=true
+                export ARM_OIDC_TOKEN="$idToken"
+
+                cd "$(System.DefaultWorkingDirectory)/environments/prod"
+
+                echo "======================================"
+                echo "Terraform Init - PROD"
+                echo "======================================"
+
+                terraform init
+
+                echo "======================================"
+                echo "Terraform Apply - PROD"
+                echo "======================================"
+
+                terraform apply -auto-approve
