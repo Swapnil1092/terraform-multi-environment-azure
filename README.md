@@ -1,4 +1,4 @@
-<img width="1917" height="898" alt="Screenshot 2026-08-16 121808" src="https://github.com/user-attachments/assets/2cb67088-5f73-49ef-8ac0-46ecbb837622" />
+
 # Terraform Multi-Environment Azure Infrastructure
 
 Production-style Infrastructure as Code (IaC) project using **Terraform, Microsoft Azure, and Azure DevOps CI/CD**.
@@ -75,7 +75,7 @@ PROD Approval
    v
 PROD Apply
 
-<img width="1917" height="897" alt="image" src="https://github.com/user-attachments/assets/e2e16756-efab-4847-bf48-96210693799d" />
+<img width="1917" height="898" alt="Screenshot 2026-08-16 121808" src="https://github.com/user-attachments/assets/2cb67088-5f73-49ef-8ac0-46ecbb837622" />
 
 
 Technologies Used
