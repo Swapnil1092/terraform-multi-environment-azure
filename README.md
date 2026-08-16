@@ -74,6 +74,8 @@ PROD Approval
    v
 PROD Apply
 
+<img width="1917" height="897" alt="image" src="https://github.com/user-attachments/assets/e2e16756-efab-4847-bf48-96210693799d" />
+
 
 Technologies Used
 
@@ -125,6 +127,8 @@ terraform-multi-environment-azure/
         ├── main.tf
         ├── variables.tf
         └── outputs.tf
+
+<img width="1917" height="930" alt="image" src="https://github.com/user-attachments/assets/2c75576a-7ded-4931-a008-e6730151099f" />
 
 
 Terraform Module Design
@@ -220,6 +224,8 @@ Azure Storage Account
               +---- qa/terraform.tfstate
               |
               +---- prod/terraform.tfstate
+<img width="1641" height="660" alt="image" src="https://github.com/user-attachments/assets/44bf056b-9b90-463e-a496-6aa06c03bb76" />
+
 
 Separate state files are maintained for each environment.
 
@@ -241,6 +247,9 @@ The Azure DevOps pipeline uses an Azure service connection:
 sc-terraform-azure
 
 The project uses Workload Identity Federation (WIF/OIDC) instead of storing a client secret in the pipeline.
+
+<img width="1917" height="907" alt="image" src="https://github.com/user-attachments/assets/8411e865-ad19-4cfc-b608-1357517b1cce" />
+
 
 Terraform receives the authentication information through environment variables:
 
@@ -398,6 +407,9 @@ Production Approval
       |
       v
 terraform apply
+
+<img width="1641" height="616" alt="image" src="https://github.com/user-attachments/assets/59ad7814-c91e-46d6-8c00-be20c4f401c4" />
+
 
 Key DevOps Concepts Demonstrated
 
